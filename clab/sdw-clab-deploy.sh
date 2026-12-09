@@ -52,6 +52,28 @@ echo 'Done!'
 echo ''
 echo ''
 
+echo 'Configuring interfaces...'
+
+sudo gnmic -a clab-sdedge-nfv-internet-isp1:57400 -u admin -p NokiaSrl1! --skip-verify set --request-file "configure_ip_address.yaml" --request-vars "isp1_ExtNet_IF.yaml"
+sudo gnmic -a clab-sdedge-nfv-internet-isp1:57400 -u admin -p NokiaSrl1! --skip-verify set --request-file "configure_ip_address.yaml" --request-vars "isp1_Internet_IF.yaml"
+sudo gnmic -a clab-sdedge-nfv-internet-isp2:57400 -u admin -p NokiaSrl1! --skip-verify set --request-file "configure_ip_address.yaml" --request-vars "isp2_ExtNet_IF.yaml"
+sudo gnmic -a clab-sdedge-nfv-internet-isp2:57400 -u admin -p NokiaSrl1! --skip-verify set --request-file "configure_ip_address.yaml" --request-vars "isp2_Internet_IF.yaml"
+
+echo 'Done!'
+
+echo ''
+echo ''
+
+echo 'Configuring routes...'
+
+sudo gnmic -a clab-sdedge-nfv-internet-isp1:57400 -u admin -p NokiaSrl1! --skip-verify set --request-file "configure_ip_routing.yaml" --request-vars "ips1_to_isp2_routing.yaml"
+sudo gnmic -a clab-sdedge-nfv-internet-isp1:57400 -u admin -p NokiaSrl1" --skip-verify set --request-file "configure_ip_routing.yaml" --request-vars "isp2_to_isp1_routing.ymal"
+
+echo 'Done!'
+
+echo ''
+echo ''
+
 echo 'Opening consoles...'
 
 ./sdw-clab-consoles.sh open
