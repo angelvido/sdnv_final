@@ -1,41 +1,58 @@
 targets:
-  router1:
-    # gNMI target address; CLI flag `--address`
-    address: "<container_name>:57400"
-    # gNMI target user name; CLI flag `--username`
+  isp1:
+    address: "clab-sdedge-nfv-internet-isp1:57400"
     username: admin
-    # gNMI target user password; CLI flag `--password`
     password: NokiaSrl1!
-    # do not verify the target certificate when using tls; CLI flag `--skip-verify`
     skip-verify: true
-    log: true
-    # log file location; CLI flag `--log-file`
-    log-file: /tmp/gnmic.log
     subscriptions:
-      - r1_traffic_stats_e1-1
-      - r1_interface_status_e1-1
+      - traffic-stats
+      - interface-status
+  isp2:
+    address: "clab-sdedge-nfv-internet-isp2:57400"
+    username: admin
+    password: NokiaSrl1!
+    skip-verify: true
+    subscriptions:
+      - traffic-stats
+      - interface-status
 
 subscriptions:
-  r1_traffic_stats_e1-1:
+  traffic-stats:
     paths:
-       - "..."
+      - "/interface[name=*]/statistics"
+    mode: stream
     stream-mode: sample
     sample-interval: 5s
     encoding: JSON_IETF
-    outputs: 
-      - stdout-output
-  r1_interface_status_e1-1:
+    outputs:
+      - kafka-traffic-stats
+      - prom-output
+
+  interface-status:
     paths:
-      - "..."
-      - "..."
+      - "/interface[name=*]/oper-state"
+      - "/interface[name=*]/admin-state"
+    mode: stream
     stream-mode: on-change
     encoding: JSON_IETF
-    outputs: 
-      - stdout-output
+    outputs:
+      - kafka-interface-status
 
 outputs:
-  stdout-output:
-    type: file # output type
-    file-type: stdout # or stderr
-    # Exported msg format, json, protojson, prototext, proto, event
+  kafka-traffic-stats:
+    type: kafka
+    address: kafka:9092
+    topic: traffic-stats
     format: event
+
+  kafka-interface-status:
+    type: kafka
+    address: kafka:9092
+    topic: interface-status
+    format: event
+
+  prom-output:
+    type: prometheus
+    listen: "gnmic:9804"
+    service-registration:
+      address: consul-agent:8500
