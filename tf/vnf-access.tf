@@ -3,7 +3,7 @@ provider "kubernetes" {
 }
 
 resource "kubernetes_pod_v1" "vnf_access" {
-  for_each = local.vnf_access_instances   
+  for_each = local.vnf_access_instances
 
   metadata {
     name      = "vnf-access-${each.key}"
@@ -28,10 +28,10 @@ resource "kubernetes_pod_v1" "vnf_access" {
       name  = "vnf-access"
       image = "educaredes/vnf-access"
 
-     command = [
-  "/bin/sh",
-  "-c",
-  <<-EOT
+      command = [
+        "/bin/sh",
+        "-c",
+        <<-EOT
     set -e -x
     /usr/share/openvswitch/scripts/ovs-ctl start
     while [ ! -e /var/run/openvswitch/db.sock ]; do
@@ -63,10 +63,12 @@ resource "kubernetes_pod_v1" "vnf_access" {
     # VXLAN al kNF:cpe
     ip link add axscpe type vxlan id 4 remote $CPE_IP dstport 8742 dev eth0
 
-    ovs-vsctl add-port brint vxlan2
-    ovs-vsctl add-port brint axscpe
+    ovs-vsctl add-port brint vxlan2 -- set Interface vxlan2 ofport_request=1
+    ovs-vsctl add-port brint axscpe -- set Interface axscpe ofport_request=2
     ip link set vxlan2 up
     ip link set axscpe up
+
+    /bin/sh /qos/configure-brint.sh access
 
     #########################################
     ###############  BRWAN  #################
@@ -105,8 +107,14 @@ resource "kubernetes_pod_v1" "vnf_access" {
 
     sleep infinity
   EOT
-]
+      ]
 
+
+      volume_mount {
+        name       = "brint-qos"
+        mount_path = "/qos"
+        read_only  = true
+      }
 
       security_context {
         privileged = true
@@ -115,8 +123,21 @@ resource "kubernetes_pod_v1" "vnf_access" {
         }
       }
     }
+
+    container {
+      name    = "ryu"
+      image   = local.brint_ryu_image
+      command = local.brint_ryu_command
+    }
+
+    volume {
+      name = "brint-qos"
+      config_map {
+        name = kubernetes_config_map_v1.brint_qos.metadata[0].name
+      }
     }
   }
+}
 
 #########################################################################
 #  Servicio headless para descubrir la IP del pod access                       #

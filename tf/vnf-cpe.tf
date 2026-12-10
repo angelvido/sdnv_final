@@ -3,7 +3,7 @@
 #########################################################################
 
 resource "kubernetes_pod_v1" "vnf_cpe" {
-  for_each = local.vnf_cpe_instances   # site1 y site2
+  for_each = local.vnf_cpe_instances # site1 y site2
 
   metadata {
     name      = "vnf-cpe-${each.key}"
@@ -14,14 +14,14 @@ resource "kubernetes_pod_v1" "vnf_cpe" {
     }
 
     annotations = {
-  "k8s.v1.cni.cncf.io/networks" = jsonencode([
-    {
-      name      = "extnet${each.value.netnum}"    
-      interface = "net${each.value.netnum}"        
+      "k8s.v1.cni.cncf.io/networks" = jsonencode([
+        {
+          name      = "extnet${each.value.netnum}"
+          interface = "net${each.value.netnum}"
+        }
+      ])
     }
-  ])
-}
-}
+  }
 
   spec {
     container {
@@ -51,7 +51,7 @@ resource "kubernetes_pod_v1" "vnf_cpe" {
 
           # 3. Crear túnel VXLAN ID 4 hacia KNF:Access
           ip link add axscpe type vxlan id 4 remote $ACCESS_IP dstport 8742 dev eth0 || true
-          ovs-vsctl add-port brint axscpe
+          ovs-vsctl add-port brint axscpe -- set Interface axscpe ofport_request=1
           ifconfig axscpe up
 
           # 4. Ajustar MTU para evitar fragmentación VXLAN
@@ -72,6 +72,8 @@ resource "kubernetes_pod_v1" "vnf_cpe" {
 
           ################################  Interfaz pública + NAT
           /vnx_config_nat brint net${each.value.netnum}
+
+          /bin/sh /qos/configure-brint.sh cpe
 
           ################################ [4] BRWAN   (cpe ↔ wan)
           # Esperar IP del vnf-wan con backoff exponencial limitado
@@ -111,9 +113,28 @@ resource "kubernetes_pod_v1" "vnf_cpe" {
         EOT
       ]
 
+      volume_mount {
+        name       = "brint-qos"
+        mount_path = "/qos"
+        read_only  = true
+      }
+
       security_context {
         privileged = true
         capabilities { add = ["NET_ADMIN", "SYS_ADMIN"] }
+      }
+    }
+
+    container {
+      name    = "ryu"
+      image   = local.brint_ryu_image
+      command = local.brint_ryu_command
+    }
+
+    volume {
+      name = "brint-qos"
+      config_map {
+        name = kubernetes_config_map_v1.brint_qos.metadata[0].name
       }
     }
   }
