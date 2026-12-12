@@ -1,0 +1,144 @@
+# wan.tf – VNF WAN manifest (sin volumen de flujos JSON)
+
+resource "kubernetes_pod_v1" "vnf_wan" {
+  for_each = local.vnf_wan_instances
+
+  metadata {
+    name      = "vnf-wan-${each.key}"
+    namespace = "rdsv"
+    labels = {
+      "k8s-app" = "vnf-wan-${each.key}"
+    }
+    annotations = {
+      "k8s.v1.cni.cncf.io/networks" = jsonencode([
+        {
+          name      = "mplswan"
+          interface = "net1"
+        }
+      ])
+    }
+  }
+
+  spec {
+    container {
+      name  = "vnf-wan"
+      image = "jorgemagonzalez/vnf-ctrl"
+
+      # Se eliminó volume_mount porque las reglas SDN ya no se leen dentro del Pod
+
+      command = [
+        "/bin/sh",
+        "-c",
+        <<-EOT
+          set -e -x
+
+          # Esperar IP del servicio vnf-access
+          while true; do
+            ACCESS_IP=$(getent hosts vnf-access-${each.key}-pod | awk '{print $1}')
+            if [ -n "$ACCESS_IP" ]; then break; fi
+            echo "...Esperando IP de vnf-access-${each.key}..."
+            sleep 2
+          done
+
+          SELF_IP=$(hostname -i)
+          echo "IP local (wan): $SELF_IP"
+          echo "IP remota (access): $ACCESS_IP"
+
+
+          ####################################################
+          ####################### Túnel Access ######################
+          ####################################################
+
+          # Crear túnel VXLAN ID 3 hacia vnf:access
+          ip link del axswan 2>/dev/null || true
+          ip link add axswan type vxlan id 3 remote $ACCESS_IP dstport 4788 dev eth0
+
+          ip link set axswan up
+          ip route del $ACCESS_IP via 169.254.1.1 dev eth0 2>/dev/null || true
+          ip route add $ACCESS_IP via 169.254.1.1 dev eth0
+
+          ##########################
+          ####### TÚNEL CPE ########
+          ##########################
+          # Esperar IP del CPE
+          while true; do
+            CPE_IP=$(getent hosts vnf-cpe-${each.key}-pod | awk '{ print $1 }')
+            if [ -n "$CPE_IP" ]; then break; fi
+            echo "...Esperando IP de vnf-cpe..."
+            sleep 2
+          done
+
+          # Crear túnel VXLAN ID 5 hacia vnf:cpe 
+          ip link del cpewan 2>/dev/null || true
+          ip link add cpewan type vxlan id 5 remote $CPE_IP dstport 8741 dev eth0
+          ifconfig cpewan up
+
+          # Levantar net1
+          ip link set net1 up
+
+          # Desactivar comprobación de checksum
+          ethtool -K net1   tx off rx off || true
+          ethtool -K axswan tx off rx off || true
+          ethtool -K cpewan tx off rx off || true
+
+          exec simple_switch_grpc --device-id 1 -i 1@axswan -i 2@net1 -i 3@cpewan \
+          --no-p4 -- --grpc-server-addr 0.0.0.0:9559
+
+        EOT
+      ]
+
+      security_context {
+        privileged = true
+        capabilities {
+          add = ["NET_ADMIN", "SYS_ADMIN"]
+        }
+      }
+    }
+  }
+}
+
+#########################################################################
+#  Servicio headless → expone la IP real del Pod WAN
+#########################################################################
+resource "kubernetes_service_v1" "vnf_wan_pod" {
+  for_each = local.vnf_wan_instances
+
+  metadata {
+    name      = "vnf-wan-${each.key}-pod"
+    namespace = "rdsv"
+  }
+
+  spec {
+    cluster_ip = "None"
+    selector   = { "k8s-app" = "vnf-wan-${each.key}" }
+  }
+}
+
+#########################################################################
+#  Servicio NodePort API_REST
+#########################################################################
+resource "kubernetes_service_v1" "vnf_wan" {
+  for_each = local.vnf_wan_instances
+
+  metadata {
+    name      = "vnf-wan-${each.key}-service"
+    namespace = "rdsv"
+  }
+
+  spec {
+    type = "NodePort"
+    selector = {
+      "k8s-app" = "vnf-wan-${each.key}"
+    }
+
+    # API REST de Ryu (8080)
+    port {
+      name        = "p4runtime"
+      protocol    = "TCP"
+      port        = 9559
+      target_port = 9559
+      node_port   = each.key == "site1" ? 30951 : 30952
+    }
+  }
+}
+
