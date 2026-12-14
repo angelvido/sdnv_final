@@ -56,10 +56,9 @@ sol
 vnf-wan.tf
 post-deployment.tf
 
-# Keep the example dev*.tfvars in the repo, except dev2.tfvars (local only).
+# Keep the dev*.tfvars in the repo (dev2.tfvars is used by bin/deploy-all).
 # Order matters: the negation must come after "*.tfvars".
 !dev*.tfvars
-dev2.tfvars
 
 # Containerlab lab directories and topology backups
 clab-*/
