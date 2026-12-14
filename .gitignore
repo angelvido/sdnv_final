@@ -94,3 +94,6 @@ p4/*.p4i
 
 # Omitir cache de python
 __pycache__
+
+# Omitir PDF
+*.pdf
