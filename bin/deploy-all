@@ -1,0 +1,32 @@
+#!/bin/bash
+
+set -e
+
+cd "$(dirname "$0")"
+
+echo "Executing prepare-k8slab"
+bash prepare-k8slab
+
+sleep 5
+
+echo "Executing VNX"
+bash ../vnx/arrancar-vnx.sh
+
+sleep 5
+
+echo "Executing clab"
+cd ../clab
+bash sdw-clab-deploy.sh
+
+sleep 5
+
+echo "Starting telemetry"
+bash ../docker/arrancar-telemetria.sh
+
+sleep 2
+
+echo "Compiling P4 program"
+bash ../p4/compilar-p4.sh
+
+echo "Deploying VNFs on sites"
+bash ../tf/desplegar-knfs.sh
