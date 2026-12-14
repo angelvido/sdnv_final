@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# Sin 'set -e': si una parte ya estaba quitada, se sigue con las demás
+
+cd "$(dirname "$0")"
+
+echo "Destroying VNFs on sites"
+bash ../tf/destruir-knfs.sh
+
+echo "Stopping telemetry"
+bash ../docker/parar-telemetria.sh
+
+echo "Destroying clab"
+cd ../clab
+bash sdw-clab-destroy.sh
+
+echo "Destroying VNX"
+bash ../vnx/destruir-vnx.sh
