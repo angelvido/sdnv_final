@@ -1,0 +1,13 @@
+{
+    
+    "port_name": "axscpe",
+    "type": "linux-htb",
+    "max_rate": "7500000",
+    "queues": [
+
+        {"max_rate": "7500000"},
+        {"min_rate": "3400000"}
+
+    ]
+
+}

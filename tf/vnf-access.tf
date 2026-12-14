@@ -26,7 +26,7 @@ resource "kubernetes_pod_v1" "vnf_access" {
   spec {
     container {
       name  = "vnf-access"
-      image = "educaredes/vnf-access"
+      image = "jorgemagonzalez/vnf-qos"
 
      command = [
   "/bin/sh",
@@ -103,6 +103,24 @@ resource "kubernetes_pod_v1" "vnf_access" {
     ip link set vxlan1 up
     ip link set axswan up
 
+    ###############################
+    ####### OpenFlow y RYU ########
+    ###############################
+
+    ryu-manager /ryu-app/qos_simple_switch_13.py ryu.app.rest_qos ryu.app.rest_conf_switch ryu.app.ofctl_rest > /ryu.log 2>&1 &
+
+    ovs-vsctl set bridge brint protocols=OpenFlow10,OpenFlow12,OpenFlow13
+    ovs-vsctl set-fail-mode brint secure
+    ovs-vsctl set bridge brint other-config:datapath-id=0000000000000001
+    ovs-vsctl set-controller brint tcp:127.0.0.1:6633
+    ovs-vsctl set-manager ptcp:6632
+
+    # Esperar a que el datapath aparezca en la API REST
+    until curl -s http://127.0.0.1:8080/stats/switches | grep -q "\\[1\\]"; do
+      echo "...Esperando API REST de Ryu..."
+      sleep 1
+    done
+
     sleep infinity
   EOT
 ]
@@ -114,15 +132,17 @@ resource "kubernetes_pod_v1" "vnf_access" {
           add = ["NET_ADMIN", "SYS_ADMIN"]
         }
       }
+
     }
-    }
+
+  }
   }
 
 #########################################################################
 #  Servicio headless para descubrir la IP del pod access                       #
 #########################################################################
 
-resource "kubernetes_service_v1" "vnf_access" {
+resource "kubernetes_service_v1" "vnf_access_pod" {
   for_each = local.vnf_access_instances
 
   metadata {
@@ -136,4 +156,33 @@ resource "kubernetes_service_v1" "vnf_access" {
       "k8s-app" = "vnf-access-${each.key}"
     }
   }
+}
+
+resource "kubernetes_service_v1" "vnf_access" {
+  for_each = local.vnf_access_instances
+
+  metadata {
+
+    name = "vnf-access-${each.key}-service"
+    namespace = "rdsv"
+
+  }
+
+  spec {
+
+    type = "NodePort"
+    selector = {
+      "k8s-app" = "vnf-access-${each.key}"
+    }
+
+    port {
+      name = "ryu-rest"
+      protocol = "TCP"
+      port = 8080
+      target_port = 8080
+      node_port = each.key == "site1" ? 31880 : 31881
+    }
+
+  }
+
 }
