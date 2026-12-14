@@ -1,25 +1,27 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/bash
 
-origen="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-destino="$HOME/telemetria-gnmi"
+# Arranca el stack de telemetría (gNMIc, Kafka y Prometheus).
 
-docker network inspect clab >/dev/null
-mkdir -p -- "$destino"
-destino="$(cd -- "$destino" && pwd -P)"
+set -e    # parar en cuanto falle cualquier comando
 
-if [[ "$origen" != "$destino" ]]; then
-    cp -R -- "$origen/." "$destino/"
+# Establecer la ruta de origen y la de destino fuera del shared
+ORIGEN="$(cd "$(dirname "$0")" && pwd)"
+DESTINO="$HOME/telemetria-gnmi"
+
+# Comprobar que el escenario de Containerlab está levantado y tiene la red clab
+docker network inspect clab > /dev/null
+
+# Copiar el contenido de la carpeta docker del repo en DESTINO
+
+if [ "$ORIGEN" != "$DESTINO" ]; then
+    mkdir -p "$DESTINO"
+    cp -r "$ORIGEN/." "$DESTINO/"
 fi
 
-chmod a+rx "$destino/prometheus"
-chmod a+r "$destino/prometheus/prometheus.yaml" "$destino/gnmic-subscription.yaml"
+# Dar permisos de lectura y escritura
+chmod -R a+rX "$DESTINO"
 
-docker compose --project-directory "$destino" config --quiet
-if [[ "$origen" != "$destino" ]]; then
-    docker compose --project-directory "$origen" down
-fi
-
-docker compose --project-directory "$destino" up -d
-docker compose --project-directory "$destino" ps
-docker compose --project-directory "$destino" logs --tail=40 prometheus
+# Levantar el stack desde DESTINO
+cd "$DESTINO"
+docker compose up -d
+docker compose ps

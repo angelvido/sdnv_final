@@ -1,0 +1,19 @@
+# Post-deployment script
+resource "null_resource" "post_deploy_script" {
+  depends_on = [
+    kubernetes_service_v1.vnf_wan["site1"],
+    kubernetes_service_v1.vnf_wan["site2"],
+    kubernetes_pod_v1.vnf_wan["site1"],
+    kubernetes_pod_v1.vnf_wan["site2"],
+    kubernetes_service_v1.vnf_access["site1"],
+    kubernetes_service_v1.vnf_access["site2"],
+    kubernetes_pod_v1.vnf_access["site1"],
+    kubernetes_pod_v1.vnf_access["site2"]
+  ]
+  provisioner "local-exec" {
+    command = "bash p4-rules.sh"
+  }
+  provisioner "local-exec" {
+    command = "bash ryu-qos.sh"
+  }
+}

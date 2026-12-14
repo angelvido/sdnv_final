@@ -1,0 +1,12 @@
+{
+
+    "match": {
+
+        "dl_type": "IPv4",
+        "nw_proto": "UDP",
+        "tp_dst": "5005"
+
+    },
+    "actions": {"queue": "1"}
+
+}

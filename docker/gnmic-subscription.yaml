@@ -19,7 +19,9 @@ targets:
 subscriptions:
   traffic-stats:
     paths:
-      - "/interface[name=*]/statistics"
+      - "/interface[name=ethernet-1/1]/statistics"
+      - "/interface[name=ethernet-1/2]/statistics"
+      - "/interface[name=ethernet-1/3]/statistics"
     mode: stream
     stream-mode: sample
     sample-interval: 5s
@@ -30,8 +32,12 @@ subscriptions:
 
   interface-status:
     paths:
-      - "/interface[name=*]/oper-state"
-      - "/interface[name=*]/admin-state"
+      - "/interface[name=ethernet-1/1]/oper-state"
+      - "/interface[name=ethernet-1/1]/admin-state"
+      - "/interface[name=ethernet-1/2]/oper-state"
+      - "/interface[name=ethernet-1/2]/admin-state"
+      - "/interface[name=ethernet-1/3]/oper-state"
+      - "/interface[name=ethernet-1/3]/admin-state"
     mode: stream
     stream-mode: on-change
     encoding: JSON_IETF

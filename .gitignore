@@ -86,3 +86,14 @@ desktop.ini
 
 # Omitir archivos anteriores
 *_ant.*
+
+# Omitir compilación de P4
+p4/*.txt
+p4/*.json
+p4/*.p4i
+
+# Omitir cache de python
+__pycache__
+
+# Omitir PDF
+*.pdf
