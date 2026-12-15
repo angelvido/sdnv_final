@@ -111,12 +111,26 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets{source=~\"${router:regex}\",interface_name=~\"${interfaz:regex}\"}[$__rate_interval]) * 8",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets{source=\"isp1\"}[30s]) * 8",
           "instant": false,
-          "interval": "5s",
+          "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets{source=\"isp2\"}[30s]) * 8",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{source}} · {{interface_name}}",
+          "range": true,
+          "refId": "B"
         }
       ],
       "title": "Caudal de entrada",
@@ -213,12 +227,26 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets{source=~\"${router:regex}\",interface_name=~\"${interfaz:regex}\"}[$__rate_interval]) * 8",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets{source=\"isp1\"}[30s]) * 8",
           "instant": false,
-          "interval": "5s",
+          "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets{source=\"isp2\"}[30s]) * 8",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{source}} · {{interface_name}}",
+          "range": true,
+          "refId": "B"
         }
       ],
       "title": "Caudal de salida",
@@ -315,12 +343,26 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets{source=~\"${router:regex}\",interface_name=~\"${interfaz:regex}\"}[$__rate_interval])",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets{source=\"isp1\"}[30s])",
           "instant": false,
-          "interval": "5s",
+          "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets{source=\"isp2\"}[30s])",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{source}} · {{interface_name}}",
+          "range": true,
+          "refId": "B"
         }
       ],
       "title": "Paquetes de entrada",
@@ -417,12 +459,26 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets{source=~\"${router:regex}\",interface_name=~\"${interfaz:regex}\"}[$__rate_interval])",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets{source=\"isp1\"}[30s])",
           "instant": false,
-          "interval": "5s",
+          "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets{source=\"isp2\"}[30s])",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{source}} · {{interface_name}}",
+          "range": true,
+          "refId": "B"
         }
       ],
       "title": "Paquetes de salida",
@@ -454,70 +510,5 @@
   "title": "Telemetría ISP · SD-WAN",
   "version": 16,
   "uid": "adfw994",
-  "id": null,
-  "templating": {
-    "list": [
-      {
-        "name": "router",
-        "label": "Router",
-        "type": "custom",
-        "query": "isp1,isp2",
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "options": [
-          {
-            "text": "isp1",
-            "value": "isp1",
-            "selected": false
-          },
-          {
-            "text": "isp2",
-            "value": "isp2",
-            "selected": false
-          }
-        ]
-      },
-      {
-        "name": "interfaz",
-        "label": "Interfaz",
-        "type": "custom",
-        "query": "ethernet-1/1,ethernet-1/2,ethernet-1/3",
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "options": [
-          {
-            "text": "ethernet-1/1",
-            "value": "ethernet-1/1",
-            "selected": false
-          },
-          {
-            "text": "ethernet-1/2",
-            "value": "ethernet-1/2",
-            "selected": false
-          },
-          {
-            "text": "ethernet-1/3",
-            "value": "ethernet-1/3",
-            "selected": false
-          }
-        ]
-      }
-    ]
-  }
+  "id": null
 }
