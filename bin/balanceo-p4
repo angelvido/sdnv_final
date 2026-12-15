@@ -3,6 +3,7 @@ set -euo pipefail
 
 if [[ $# != 1 || ( $1 != activar && $1 != desactivar ) ]]; then
     echo "Uso: $0 {activar|desactivar}" >&2
+    echo "El cambio de programa P4 puede interrumpir el tráfico brevemente." >&2
     exit 2
 fi
 
@@ -27,4 +28,21 @@ for site in site1 site2; do
 done
 
 repo_dir=$(cd "$(dirname "$0")/.." && pwd)
-exec sudo python "$repo_dir/p4/controlador_balanceo.py" "$1" "${nodeports[@]}"
+if ! command -v p4c >/dev/null 2>&1; then
+    echo "No se encontró el compilador p4c." >&2
+    exit 1
+fi
+
+build_dir=$(mktemp -d)
+trap 'rm -rf -- "$build_dir"' EXIT
+programs=(control_wan)
+if [[ $1 == activar ]]; then
+    programs+=(control_wan_balanceo)
+fi
+for program in "${programs[@]}"; do
+    (cd "$build_dir" && p4c --target bmv2 --arch v1model \
+        --p4runtime-files "${program}_p4rt.txt" "$repo_dir/p4/$program.p4")
+done
+
+echo "Cambiando el programa P4 de ambas WAN. El tráfico puede interrumpirse brevemente."
+sudo python "$repo_dir/p4/controlador_balanceo.py" "$1" "$build_dir" "${nodeports[@]}"

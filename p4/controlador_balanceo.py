@@ -13,6 +13,24 @@ from p4utils.utils.p4runtime_API import api
 
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "json"
+BASE_PROGRAM = "control_wan"
+ECMP_PROGRAM = "control_wan_balanceo"
+
+
+def load_base_rules(site):
+    paths = [RULES_DIR / f"sdedge{site}" / "to-voip.json", *sorted(RULES_DIR.glob("*.json"))]
+    rules = []
+    for path in paths:
+        with path.open() as source:
+            rule = json.load(source)
+        match = rule["match"]
+        port = rule["actions"][0]["port"]
+        keys = (
+            match["in_port"], match.get("dl_dst", "0&&&0"),
+            match.get("eth_type", "0&&&0"), match.get("ipv4_dst", "0.0.0.0/0"),
+        )
+        rules.append((keys, rule["priority"], port))
+    return rules
 
 
 def load_policy(site):
@@ -45,9 +63,10 @@ def load_policy(site):
 
 
 class Wan:
-    def __init__(self, client, context):
+    def __init__(self, client, context, base_rules):
         self.client = client
         self.context = context
+        self.base_rules = base_rules
 
     def entry(self, table_name, keys=(), *, action=None, params=None, priority=0):
         entry = api.TableEntry(self.client, self.context, table_name)
@@ -60,24 +79,42 @@ class Wan:
         return entry
 
     def preflight(self):
-        # Resolve the optional table and action in the running program, and
-        # confirm that the mandatory controller has installed its fallback.
-        self.entry("ecmp_path")
-        self.entry("wan_ctrl", action="ecmp", params={"n_caminos": "2"})
+        # Verify the currently running switch was configured by the mandatory controller.
         fallback = self.entry("wan_ctrl", (1, "0&&&0", "0&&&0", "0.0.0.0/0"), priority=40000)
         if not any(item.priority == 40000 for item in fallback.read()):
             raise RuntimeError("Falta la regla base to-cpe. Ejecuta primero bin/deploy-all.")
 
-    def remove_selectors(self):
-        # The ecmp action is reserved for the optional policy. Any remaining
-        # entries belong to this option, even after a policy update or retry.
-        for entry in list(self.entry("wan_ctrl").read()):
-            if entry.action is not None and entry.action.action_name.rsplit(".", 1)[-1] == "ecmp":
-                entry.delete()
+    def install_program(self, build_dir, program):
+        self.client.set_fwd_pipe_config(
+            str(build_dir / f"{program}_p4rt.txt"), str(build_dir / f"{program}.json")
+        )
+        self.context = api.Context()
+        self.context.set_p4info(self.client.get_p4info())
 
-    def remove_buckets(self):
-        for entry in list(self.entry("ecmp_path").read()):
-            entry.delete()
+        # Drop is the default in both programs. Restore broadcast and all
+        # mandatory forwarding entries after replacing the pipeline.
+        group = api.MulticastGroupEntry(self.client, self.context, 8)
+        try:
+            existing = group.read()
+        except StopIteration:
+            existing = None
+        except api.P4RuntimeException as error:
+            if error.grpc_error.code().name != "NOT_FOUND":
+                raise
+            existing = None
+        group.add(2, 0).add(3, 0)
+        if existing is None:
+            group.insert()
+        else:
+            group.modify()
+        for keys, priority, port in self.base_rules:
+            self.entry(
+                "wan_ctrl",
+                keys,
+                action="flood" if port == "FLOOD" else "output",
+                params={} if port == "FLOOD" else {"port": str(port)},
+                priority=priority,
+            ).insert()
 
     def add_buckets(self, policy):
         for bucket, port in policy["actions"][0]["cubos"].items():
@@ -94,33 +131,31 @@ class Wan:
         ).insert()
 
 
-def configure(wans, policies):
+def configure(wans, build_dir, policies):
     for wan in wans:
         wan.preflight()
+    program = ECMP_PROGRAM if policies else BASE_PROGRAM
     try:
-        # Both selectors must be gone before changing either bucket table.
         for wan in wans:
-            wan.remove_selectors()
-        for wan in wans:
-            wan.remove_buckets()
+            wan.install_program(build_dir, program)
         if policies:
             for wan, policy in zip(wans, policies):
                 wan.add_buckets(policy)
             for wan, policy in zip(wans, policies):
                 wan.add_selector(policy)
     except Exception:
-        # A partial write must not leave the sites selecting different paths.
         for site, wan in enumerate(wans, start=1):
             try:
-                wan.remove_selectors()
+                wan.install_program(build_dir, BASE_PROGRAM)
             except Exception as error:
-                print(f"No se pudo restaurar la política base en site{site}: {error}", file=sys.stderr)
+                print(f"No se pudo restaurar el programa base en site{site}: {error}", file=sys.stderr)
         raise
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("activar", "desactivar"))
+    parser.add_argument("build_dir", type=Path)
     parser.add_argument("site1_port", type=int)
     parser.add_argument("site2_port", type=int)
     args = parser.parse_args()
@@ -135,15 +170,23 @@ def main():
             if policies[0]["actions"] != policies[1]["actions"]:
                 raise ValueError("Las dos sedes deben asignar los mismos puertos a los cubos ECMP.")
 
+        base_rules = [load_base_rules(1), load_base_rules(2)]
+        programs = (BASE_PROGRAM, ECMP_PROGRAM) if policies else (BASE_PROGRAM,)
+        for program in programs:
+            for filename in (f"{program}.json", f"{program}_p4rt.txt"):
+                artifact = args.build_dir / filename
+                if not artifact.is_file() or artifact.stat().st_size == 0:
+                    raise ValueError(f"No existe el artefacto P4 {artifact}.")
+
         with ExitStack() as stack:
             lock = stack.enter_context(open("/run/lock/sdnv-p4-balanceo.lock", "a"))
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             wans = []
-            for port in ports:
+            for port, rules in zip(ports, base_rules):
                 client, context = api.setup(device_id=1, grpc_addr=f"127.0.0.1:{port}")
                 stack.callback(api.teardown, client)
-                wans.append(Wan(client, context))
-            configure(wans, policies)
+                wans.append(Wan(client, context, rules))
+            configure(wans, args.build_dir, policies)
     except Exception as error:
         print(f"No se pudo {args.operation} el balanceo P4: {error}", file=sys.stderr)
         return 1
