@@ -39,7 +39,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 25,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -58,7 +58,7 @@
             "spanNulls": false,
             "stacking": {
               "group": "A",
-              "mode": "none"
+              "mode": "normal"
             },
             "thresholdsStyle": {
               "mode": "off"
@@ -111,26 +111,12 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets{source=\"isp1\"}[30s]) * 8",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets[30s]) * 8",
           "instant": false,
           "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_octets{source=\"isp2\"}[30s]) * 8",
-          "instant": false,
-          "interval": "",
-          "legendFormat": "{{source}} · {{interface_name}}",
-          "range": true,
-          "refId": "B"
         }
       ],
       "title": "Caudal de entrada",
@@ -155,7 +141,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 25,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -174,7 +160,7 @@
             "spanNulls": false,
             "stacking": {
               "group": "A",
-              "mode": "none"
+              "mode": "normal"
             },
             "thresholdsStyle": {
               "mode": "off"
@@ -227,26 +213,12 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets{source=\"isp1\"}[30s]) * 8",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets[30s]) * 8",
           "instant": false,
           "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_octets{source=\"isp2\"}[30s]) * 8",
-          "instant": false,
-          "interval": "",
-          "legendFormat": "{{source}} · {{interface_name}}",
-          "range": true,
-          "refId": "B"
         }
       ],
       "title": "Caudal de salida",
@@ -271,7 +243,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 25,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -290,7 +262,7 @@
             "spanNulls": false,
             "stacking": {
               "group": "A",
-              "mode": "none"
+              "mode": "normal"
             },
             "thresholdsStyle": {
               "mode": "off"
@@ -343,26 +315,12 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets{source=\"isp1\"}[30s])",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets[30s])",
           "instant": false,
           "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_in_packets{source=\"isp2\"}[30s])",
-          "instant": false,
-          "interval": "",
-          "legendFormat": "{{source}} · {{interface_name}}",
-          "range": true,
-          "refId": "B"
         }
       ],
       "title": "Paquetes de entrada",
@@ -387,7 +345,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 25,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -406,7 +364,7 @@
             "spanNulls": false,
             "stacking": {
               "group": "A",
-              "mode": "none"
+              "mode": "normal"
             },
             "thresholdsStyle": {
               "mode": "off"
@@ -459,26 +417,12 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets{source=\"isp1\"}[30s])",
+          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets[30s])",
           "instant": false,
           "interval": "",
           "legendFormat": "{{source}} · {{interface_name}}",
           "range": true,
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "rate(srl_nokia_interfaces_interface_statistics_out_packets{source=\"isp2\"}[30s])",
-          "instant": false,
-          "interval": "",
-          "legendFormat": "{{source}} · {{interface_name}}",
-          "range": true,
-          "refId": "B"
         }
       ],
       "title": "Paquetes de salida",
@@ -507,7 +451,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "Telemetría ISP · SD-WAN",
+  "title": "Telemetría ISP · Vista conjunta",
   "version": 16,
   "uid": "adfw994",
   "id": null
