@@ -33,13 +33,20 @@ header ipv4_t {
     ip4Addr_t dstAddr;
 }
 
+header transport_ports_t {
+    bit<16> srcPort;
+    bit<16> dstPort;
+}
+
 struct metadata {
-    /* empty */
+    bit<16> ecmp_select;
+    bit<16> ecmp_paths;
 }
 
 struct headers {
     ethernet_t   ethernet;
     ipv4_t       ipv4;
+    transport_ports_t transport_ports;
 }
 
 /*************************************************************************
@@ -64,7 +71,17 @@ parser MyParser(packet_in packet,
     }
 
     state parse_ipv4 {
-        packet.extract(hdr.ipv4);       
+        packet.extract(hdr.ipv4);
+        transition select(hdr.ipv4.ihl, hdr.ipv4.flags & 1,
+                          hdr.ipv4.fragOffset, hdr.ipv4.totalLen, hdr.ipv4.protocol) {
+            (5, 0, 0, 24 .. 65535, 6): parse_transport_ports;
+            (5, 0, 0, 24 .. 65535, 17): parse_transport_ports;
+            default: accept;
+        }
+    }
+
+    state parse_transport_ports {
+        packet.extract(hdr.transport_ports);
         transition accept;
     }
 
@@ -102,6 +119,17 @@ control MyIngress(inout headers hdr,
         standard_metadata.egress_spec = port;
     }
 
+    action ecmp(bit<16> n_caminos) {
+        meta.ecmp_paths = n_caminos;
+    }
+
+    table ecmp_path {
+        key = { meta.ecmp_select: exact; }
+        actions = { output; drop; }
+        size = 16;
+        default_action = drop();
+    }
+
     table wan_ctrl {
 
         key = {
@@ -118,6 +146,7 @@ control MyIngress(inout headers hdr,
             output;
             flood;
             drop;
+            ecmp;
 
         }
         size = 1024;
@@ -126,7 +155,36 @@ control MyIngress(inout headers hdr,
     }
 
     apply {
-        wan_ctrl.apply();
+        switch (wan_ctrl.apply().action_run) {
+            ecmp: {
+                if (hdr.ipv4.ihl == 5 && (hdr.ipv4.flags & 1) == 0 &&
+                    hdr.ipv4.fragOffset == 0) {
+                    ip4Addr_t first_ip = hdr.ipv4.srcAddr;
+                    ip4Addr_t second_ip = hdr.ipv4.dstAddr;
+                    bit<16> first_port = 0;
+                    bit<16> second_port = 0;
+                    if (hdr.transport_ports.isValid()) {
+                        first_port = hdr.transport_ports.srcPort;
+                        second_port = hdr.transport_ports.dstPort;
+                    }
+                    // Normalize endpoints so both directions use the same path.
+                    if (first_ip > second_ip ||
+                        (first_ip == second_ip && first_port > second_port)) {
+                        bit<16> original_src_port = first_port;
+                        first_ip = hdr.ipv4.dstAddr;
+                        second_ip = hdr.ipv4.srcAddr;
+                        first_port = second_port;
+                        second_port = original_src_port;
+                    }
+                    hash(meta.ecmp_select, HashAlgorithm.crc16, (bit<16>)0,
+                         { first_ip, first_port, second_ip, second_port,
+                           hdr.ipv4.protocol }, meta.ecmp_paths);
+                    ecmp_path.apply();
+                } else {
+                    standard_metadata.egress_spec = 3;
+                }
+            }
+        }
     }
 }
 
@@ -173,6 +231,7 @@ control MyDeparser(packet_out packet, in headers hdr) {
     apply {
         packet.emit(hdr.ethernet);
         packet.emit(hdr.ipv4);
+        packet.emit(hdr.transport_ports);
     }
 }
 

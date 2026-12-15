@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || ( $1 != activar && $1 != desactivar ) ]]; then
+    echo "Uso: $0 {activar|desactivar}" >&2
+    exit 2
+fi
+
+if command -v kubectl >/dev/null 2>&1; then
+    kubectl_cmd=(kubectl)
+elif command -v microk8s >/dev/null 2>&1; then
+    kubectl_cmd=(sudo microk8s kubectl)
+else
+    echo "No se encontró kubectl ni microk8s." >&2
+    exit 1
+fi
+
+nodeports=()
+for site in site1 site2; do
+    port=$("${kubectl_cmd[@]}" -n rdsv get svc "vnf-wan-${site}-service" \
+        -o 'jsonpath={.spec.ports[?(@.name=="p4runtime")].nodePort}')
+    if [[ ! $port =~ ^[0-9]+$ ]]; then
+        echo "No se encontró el NodePort P4Runtime de $site. Ejecuta primero bin/deploy-all." >&2
+        exit 1
+    fi
+    nodeports+=("$port")
+done
+
+repo_dir=$(cd "$(dirname "$0")/.." && pwd)
+exec sudo python "$repo_dir/p4/controlador_balanceo.py" "$1" "${nodeports[@]}"

@@ -1,0 +1,15 @@
+{
+  "priority": 44000,
+  "match": {
+    "in_port": 1,
+    "ipv4_dst": "10.20.2.0/24",
+    "eth_type": 2048
+  },
+  "actions": [
+    {
+      "type": "ECMP",
+      "n_caminos": 2,
+      "cubos": { "0": 2, "1": 3 }
+    }
+  ]
+}
