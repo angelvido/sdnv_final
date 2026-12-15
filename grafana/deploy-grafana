@@ -1,0 +1,25 @@
+#!/bin/bash
+
+
+set -e
+
+# Establecer la ruta de origen y la de destino fuera del shared
+ORIGEN="$(cd "$(dirname "$0")" && pwd)"
+DESTINO="$HOME/grafana-sdwan"
+
+# Comprobar que Prometheus está levantado (si no, primero bin/deploy-all)
+docker inspect prometheus > /dev/null
+
+# Copiar el contenido de la carpeta grafana del repo en DESTINO
+mkdir -p "$DESTINO"
+cp -r "$ORIGEN/." "$DESTINO/"
+
+# Dar permisos de lectura (Grafana corre con su propio usuario)
+chmod -R a+rX "$DESTINO"
+
+# Levantar Grafana desde DESTINO
+cd "$DESTINO"
+docker compose up -d
+docker compose ps
+
+echo "Grafana: http://localhost:3000"

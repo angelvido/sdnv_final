@@ -1,0 +1,5 @@
+#!/bin/bash
+
+cd "$HOME/grafana-sdwan"
+
+docker compose down

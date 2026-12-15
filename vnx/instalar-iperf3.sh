@@ -7,8 +7,9 @@ set -e
 
 ROOTFS=/usr/share/vnx/filesystems/rootfs_lxc_ubuntu64
 
-# Los rootfs LXC de VNX guardan el sistema de ficheros en la subcarpeta rootfs/
-if [ -x "$ROOTFS/rootfs/usr/bin/iperf3" ]; then
+# El rootfs es de root y un usuario normal no puede entrar en él, así que se
+# comprueba con sudo. Se mira con y sin la subcarpeta rootfs/ (rootfs LXC de VNX)
+if sudo test -x "$ROOTFS/rootfs/usr/bin/iperf3" || sudo test -x "$ROOTFS/usr/bin/iperf3"; then
   echo "iperf3 ya esta instalado en el rootfs de VNX"
   exit 0
 fi
