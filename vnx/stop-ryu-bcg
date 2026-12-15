@@ -1,0 +1,13 @@
+#!/bin/bash
+# Quita el control de Ryu de los bridges de bcg1 y bcg2 (vuelven a ser bridges
+# normales) y elimina los pods Ryu de la central.
+
+cd "$(dirname "$0")"
+
+# Primero los bcg, para que no se queden sin controlador en modo secure
+sudo vnx -f sdedge_nfv_sedes.xml -x unconf-ryu
+
+# Quitar los pods Ryu: Terraform borra lo que ya no está en los .tf
+cd ../tf
+rm -f vnf-ryu.tf
+terraform apply -var-file=dev2.tfvars -auto-approve

@@ -1,0 +1,97 @@
+
+resource "kubernetes_pod_v1" "vnf_ryu" {
+    for_each = local.vnf_ryu_instances
+
+    metadata {
+
+        name = "vnf-ryu-${each.key}"
+        namespace = "rdsv"
+        labels = {
+
+            "k8s-app" = "vnf-ryu-${each.key}"
+
+        }
+        annotations = {
+
+            "k8s.v1.cni.cncf.io/networks" = jsonencode([
+
+                {
+                    name = "accessnet${each.value.netnum}"
+                    interface = "net1"
+                }
+
+            ])
+
+        }
+
+    }
+
+    spec {
+
+        container {
+          
+            name = "vnf-ryu"
+            image = "jorgemagonzalez/vnf-qos"
+
+            command = [
+
+                "/bin/sh",
+                "-c",
+                <<-EOT
+                    set -e -x
+
+                    ifconfig net1 ${each.value.ryu_tun_ip}/24
+
+                    ryu-manager /ryu-app/qos_simple_switch_13.py ryu.app.rest_qos ryu.app.rest_conf_switch ryu.app.ofctl_rest > /ryu.log 2>&1 &
+
+                    sleep infinity
+
+                EOT
+
+            ]
+
+            security_context {
+                privileged = true
+                capabilities {
+                    add = ["NET_ADMIN", "SYS_ADMIN"]
+                }
+            }
+
+        }
+
+    }
+
+}
+
+resource "kubernetes_service_v1" "vnf_ryu" {
+    for_each = local.vnf_ryu_instances
+
+    metadata {
+      
+        name = "vnf-ryu-${each.key}-service"
+        namespace = "rdsv"
+
+    }
+
+    spec {
+
+        type = "NodePort"
+        selector = {
+
+            "k8s-app" = "vnf-ryu-${each.key}"
+
+        }
+
+        port {
+
+            name = "ryu-rest"
+            protocol ="TCP"
+            port = 8080
+            target_port = 8080
+            node_port = each.key == "site1" ? 31990 : 31991
+
+        }
+
+    }
+
+}

@@ -1,0 +1,19 @@
+#!/bin/bash
+# Despliega un Ryu por sede en la central (pods vnf-ryu-site1/2) y pone los
+# bridges de bcg1 y bcg2 bajo su control. Se lanza a mano después de bin/deploy-all.
+
+set -e
+
+cd "$(dirname "$0")"
+
+# Crear los pods Ryu con Terraform (sobre el despliegue que ya existe)
+cd ../tf
+cp vnf-ryu.tf.controller vnf-ryu.tf
+terraform apply -var-file=dev2.tfvars -auto-approve
+
+# Esperar a que los pods Ryu estén listos (si no, la sede se queda sin tráfico)
+kubectl -n rdsv wait --for=condition=Ready pod/vnf-ryu-site1 pod/vnf-ryu-site2 --timeout=60s
+
+# Conectar los bridges de los bcg a su Ryu
+cd ../vnx
+sudo vnx -f sdedge_nfv_sedes.xml -x conf-ryu
