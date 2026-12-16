@@ -2,10 +2,14 @@
 
 # Sin 'set -e': si una parte ya estaba quitada, se sigue con las demás
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 echo "Destroying VNFs on sites"
 bash ../tf/destruir-knfs.sh
+
+echo "Stopping Grafana"
+grafana_status=0
+bash ../grafana/stop-grafana || grafana_status=$?
 
 echo "Stopping telemetry"
 bash ../docker/parar-telemetria.sh
@@ -16,3 +20,10 @@ bash sdw-clab-destroy.sh
 
 echo "Destroying VNX"
 bash ../vnx/destruir-vnx.sh
+
+vnx_status=$?
+if (( grafana_status != 0 )); then
+  echo "No se pudo detener Grafana" >&2
+  exit "$grafana_status"
+fi
+exit "$vnx_status"
