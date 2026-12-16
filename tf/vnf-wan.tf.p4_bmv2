@@ -76,10 +76,14 @@ resource "kubernetes_pod_v1" "vnf_wan" {
           # Levantar net1
           ip link set net1 up
 
-          # Desactivar comprobación de checksum
-          ethtool -K net1   tx off rx off || true
-          ethtool -K axswan tx off rx off || true
-          ethtool -K cpewan tx off rx off || true
+          # Desactivar comprobación de checksum y GRO/LRO. BMv2 es un proceso de
+          # usuario: si el kernel junta varios segmentos TCP en un paquete mayor
+          # que la MTU (GRO), BMv2 no puede reenviarlo y se pierde. En VXLAN el
+          # GRO se hace al recibir por eth0, por eso también se quita ahí.
+          ethtool -K eth0   gro off lro off || true
+          ethtool -K net1   tx off rx off gro off lro off || true
+          ethtool -K axswan tx off rx off gro off lro off || true
+          ethtool -K cpewan tx off rx off gro off lro off || true
 
           exec simple_switch_grpc --device-id 1 -i 1@axswan -i 2@net1 -i 3@cpewan \
           --no-p4 -- --grpc-server-addr 0.0.0.0:9559
