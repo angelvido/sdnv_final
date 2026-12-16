@@ -1,29 +1,68 @@
 #!/bin/bash
 
-# Sin 'set -e': si una parte ya estaba quitada, se sigue con las demás
+usage() {
+  cat <<'HELP'
+Uso: bash bin/destroy-all [opciones]
+
+  --only-grafana   Detiene Grafana.
+  --only-ryu-bcg   Restaura los bridges de los BCG y elimina sus pods Ryu.
+  --only-balanceo  Restaura el programa P4 obligatorio.
+  --only-optional  Detiene los tres opcionales.
+  -h, --help       Muestra esta ayuda.
+
+Los flags --only-* se pueden combinar y mantienen el escenario obligatorio.
+Sin opciones se desmonta todo el escenario.
+HELP
+}
+
+grafana=false
+ryu_bcg=false
+balanceo=false
+full=false
+if (( $# == 0 )); then full=true; fi
+for option in "$@"; do
+  case "$option" in
+    --only-grafana) grafana=true ;;
+    --only-ryu-bcg) ryu_bcg=true ;;
+    --only-balanceo) balanceo=true ;;
+    --only-optional) grafana=true; ryu_bcg=true; balanceo=true ;;
+    -h|--help) usage; exit 0 ;;
+    *)
+      printf 'Opción desconocida: %s\n' "$option" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
 
 cd "$(dirname "$0")" || exit 1
 
-echo "Destroying VNFs on sites"
-bash ../tf/destruir-knfs.sh
+status=0
+stop_step() {
+  local name=$1 result
+  shift
+  printf 'Deteniendo %s\n' "$name"
+  "$@"
+  result=$?
+  if (( result != 0 )); then
+    printf 'Falló la parada de %s (código %s).\n' "$name" "$result" >&2
+    if (( status == 0 )); then status=$result; fi
+  fi
+}
 
-echo "Stopping Grafana"
-grafana_status=0
-bash ../grafana/stop-grafana || grafana_status=$?
+stop_clab() {
+  (cd ../clab && bash sdw-clab-destroy.sh)
+}
 
-echo "Stopping telemetry"
-bash ../docker/parar-telemetria.sh
-
-echo "Destroying clab"
-cd ../clab
-bash sdw-clab-destroy.sh
-
-echo "Destroying VNX"
-bash ../vnx/destruir-vnx.sh
-
-vnx_status=$?
-if (( grafana_status != 0 )); then
-  echo "No se pudo detener Grafana" >&2
-  exit "$grafana_status"
+if "$full"; then
+  stop_step 'las KNF' bash ../tf/destruir-knfs.sh
+  stop_step Grafana bash ../grafana/stop-grafana
+  stop_step 'la telemetría' bash ../docker/parar-telemetria.sh
+  stop_step Containerlab stop_clab
+  stop_step VNX bash ../vnx/destruir-vnx.sh
+else
+  if "$balanceo"; then stop_step 'el balanceo P4' bash ../p4/stop-balanceo; fi
+  if "$ryu_bcg"; then stop_step 'Ryu en los BCG' bash ../vnx/stop-ryu-bcg; fi
+  if "$grafana"; then stop_step Grafana bash ../grafana/stop-grafana; fi
 fi
-exit "$vnx_status"
+exit "$status"
