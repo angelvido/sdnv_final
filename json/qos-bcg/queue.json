@@ -1,0 +1,10 @@
+{
+    "port_name": "vxlan2",
+    "type": "linux-htb",
+    "max_rate": "5000000",
+    "queues": [
+
+        {"max_rate": "5000000"}
+
+    ]
+}

@@ -11,6 +11,9 @@ cp vnf-wan.tf.p4_bmv2           vnf-wan.tf            # vnf-wan con switch BMv2 
 cp post-deployment.tf.p4_bmv2   post-deployment.tf    # reglas P4 + QoS tras el despliegue
 cp vnf-access.tf.qos_sw         vnf-access.tf         # vnf-access con Ryu (QoS)
 
+# Los pods Ryu de los bcg son opcionales: solo los crea vnx/deploy-ryu-bcg
+rm -f vnf-ryu.tf
+
 # prepare-k8slab borra los Pods y Services del namespace rdsv, así que un
 # estado de Terraform anterior ya no se corresponde con la realidad.
 # (prepare-k8slab intenta borrarlo, pero usa una ruta fija que no es la de este repo)

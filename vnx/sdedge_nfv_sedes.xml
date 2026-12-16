@@ -191,7 +191,54 @@ SPAIN
         ovs-vsctl add-port brint eth2
         ovs-vsctl add-port brint vxlan2
         ifconfig vxlan2 up
+
     </exec>
+
+    <exec seq="conf-ryu" type="verbatim">
+
+      # Configurar brint para que este controlado por Ryu
+      ovs-vsctl set bridge brint protocols=OpenFlow10,OpenFlow12,OpenFlow13
+      ovs-vsctl set-fail-mode brint secure
+      ovs-vsctl set bridge brint other-config:datapath-id=0000000000000001
+      ovs-vsctl set-controller brint tcp:10.255.0.3:6633
+
+      # Configurar brwan para que este controlador por Ryu
+      ovs-vsctl set bridge brwan protocols=OpenFlow10,OpenFlow12,OpenFlow13
+      ovs-vsctl set-fail-mode brwan secure
+      ovs-vsctl set bridge brwan other-config:datapath-id=0000000000000002
+      ovs-vsctl set-controller brwan tcp:10.255.0.3:6633
+
+      # Permitir que Ryu cree las colas QoS por OVSDB (QoS de subida en brint)
+      ovs-vsctl set-manager ptcp:6632
+
+    </exec>
+
+    <exec seq="unconf-ryu" type="verbatim">
+
+      # Quitar el control de Ryu y volver a bridges normales (como en on_boot)
+      ovs-vsctl del-controller brint
+      ovs-vsctl set-fail-mode brint standalone
+      ovs-vsctl clear bridge brint protocols
+      ovs-vsctl remove bridge brint other-config datapath-id
+      # Borrar los flujos que instaló Ryu y dejar el reenvío normal (learning switch)
+      ovs-ofctl del-flows brint
+      ovs-ofctl add-flow brint actions=NORMAL
+
+      ovs-vsctl del-controller brwan
+      ovs-vsctl set-fail-mode brwan standalone
+      ovs-vsctl clear bridge brwan protocols
+      ovs-vsctl remove bridge brwan other-config datapath-id
+      ovs-ofctl del-flows brwan
+      ovs-ofctl add-flow brwan actions=NORMAL
+
+      # Quitar la QoS de subida: la cola queda en la OVSDB del bcg y seguiría
+      # limitando aunque ya no haya controlador
+      ovs-vsctl del-manager
+      ovs-vsctl clear port vxlan2 qos
+      ovs-vsctl -- --all destroy QoS -- --all destroy Queue
+
+    </exec>
+
   </vm>
 
   <vm name="bcg2" type="lxc" exec_mode="lxc-attach" arch="x86_64">
@@ -219,5 +266,51 @@ SPAIN
         ovs-vsctl add-port brint vxlan2
         ifconfig vxlan2 up
     </exec>
+
+    <exec seq="conf-ryu" type="verbatim">
+
+      # Configurar brint para que este controlado por Ryu
+      ovs-vsctl set bridge brint protocols=OpenFlow10,OpenFlow12,OpenFlow13
+      ovs-vsctl set-fail-mode brint secure
+      ovs-vsctl set bridge brint other-config:datapath-id=0000000000000001
+      ovs-vsctl set-controller brint tcp:10.255.0.3:6633
+
+      # Configurar brwan para que este controlador por Ryu
+      ovs-vsctl set bridge brwan protocols=OpenFlow10,OpenFlow12,OpenFlow13
+      ovs-vsctl set-fail-mode brwan secure
+      ovs-vsctl set bridge brwan other-config:datapath-id=0000000000000002
+      ovs-vsctl set-controller brwan tcp:10.255.0.3:6633
+
+      # Permitir que Ryu cree las colas QoS por OVSDB (QoS de subida en brint)
+      ovs-vsctl set-manager ptcp:6632
+
+    </exec>
+
+    <exec seq="unconf-ryu" type="verbatim">
+
+      # Quitar el control de Ryu y volver a bridges normales (como en on_boot)
+      ovs-vsctl del-controller brint
+      ovs-vsctl set-fail-mode brint standalone
+      ovs-vsctl clear bridge brint protocols
+      ovs-vsctl remove bridge brint other-config datapath-id
+      # Borrar los flujos que instaló Ryu y dejar el reenvío normal (learning switch)
+      ovs-ofctl del-flows brint
+      ovs-ofctl add-flow brint actions=NORMAL
+
+      ovs-vsctl del-controller brwan
+      ovs-vsctl set-fail-mode brwan standalone
+      ovs-vsctl clear bridge brwan protocols
+      ovs-vsctl remove bridge brwan other-config datapath-id
+      ovs-ofctl del-flows brwan
+      ovs-ofctl add-flow brwan actions=NORMAL
+
+      # Quitar la QoS de subida: la cola queda en la OVSDB del bcg y seguiría
+      # limitando aunque ya no haya controlador
+      ovs-vsctl del-manager
+      ovs-vsctl clear port vxlan2 qos
+      ovs-vsctl -- --all destroy QoS -- --all destroy Queue
+
+    </exec>
+
   </vm>
   </vnx>
