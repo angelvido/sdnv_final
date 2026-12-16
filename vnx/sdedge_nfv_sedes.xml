@@ -196,6 +196,9 @@ SPAIN
       ovs-vsctl set bridge brwan other-config:datapath-id=0000000000000002
       ovs-vsctl set-controller brwan tcp:10.255.0.3:6633
 
+      # Permitir que Ryu cree las colas QoS por OVSDB (QoS de subida en brint)
+      ovs-vsctl set-manager ptcp:6632
+
     </exec>
 
     <exec seq="unconf-ryu" type="verbatim">
@@ -215,6 +218,12 @@ SPAIN
       ovs-vsctl remove bridge brwan other-config datapath-id
       ovs-ofctl del-flows brwan
       ovs-ofctl add-flow brwan actions=NORMAL
+
+      # Quitar la QoS de subida: la cola queda en la OVSDB del bcg y seguiría
+      # limitando aunque ya no haya controlador
+      ovs-vsctl del-manager
+      ovs-vsctl clear port vxlan2 qos
+      ovs-vsctl -- --all destroy QoS -- --all destroy Queue
 
     </exec>
 
@@ -260,6 +269,9 @@ SPAIN
       ovs-vsctl set bridge brwan other-config:datapath-id=0000000000000002
       ovs-vsctl set-controller brwan tcp:10.255.0.3:6633
 
+      # Permitir que Ryu cree las colas QoS por OVSDB (QoS de subida en brint)
+      ovs-vsctl set-manager ptcp:6632
+
     </exec>
 
     <exec seq="unconf-ryu" type="verbatim">
@@ -279,6 +291,12 @@ SPAIN
       ovs-vsctl remove bridge brwan other-config datapath-id
       ovs-ofctl del-flows brwan
       ovs-ofctl add-flow brwan actions=NORMAL
+
+      # Quitar la QoS de subida: la cola queda en la OVSDB del bcg y seguiría
+      # limitando aunque ya no haya controlador
+      ovs-vsctl del-manager
+      ovs-vsctl clear port vxlan2 qos
+      ovs-vsctl -- --all destroy QoS -- --all destroy Queue
 
     </exec>
 

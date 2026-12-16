@@ -17,3 +17,6 @@ kubectl -n rdsv wait --for=condition=Ready pod/vnf-ryu-site1 pod/vnf-ryu-site2 -
 # Conectar los bridges de los bcg a su Ryu
 cd ../vnx
 sudo vnx -f sdedge_nfv_sedes.xml -x conf-ryu
+
+# QoS de subida en el brint de cada bcg
+bash ../tf/ryu-qos-bcg.sh
