@@ -1,5 +1,11 @@
 #!/bin/bash
 
-cd "$HOME/grafana-sdwan"
+set -e
 
+grafana_dir="$HOME/grafana-sdwan"
+if [[ ! -f "$grafana_dir/docker-compose.yaml" ]]; then
+  exit 0
+fi
+
+cd "$grafana_dir"
 docker compose down

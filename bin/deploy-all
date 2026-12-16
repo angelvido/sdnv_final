@@ -2,6 +2,38 @@
 
 set -e
 
+usage() {
+  cat <<'EOF'
+Uso: bash bin/deploy-all [opciones]
+
+  --with-grafana   Inicia los paneles de telemetría.
+  --with-ryu-bcg   Activa OpenFlow y QoS en los BCG.
+  --with-balanceo  Activa el balanceo P4.
+  --with-all       Activa los tres opcionales.
+  -h, --help       Muestra esta ayuda.
+
+Sin opciones se inicia el escenario obligatorio.
+EOF
+}
+
+grafana=false
+ryu_bcg=false
+balanceo=false
+for option in "$@"; do
+  case "$option" in
+    --with-grafana) grafana=true ;;
+    --with-ryu-bcg) ryu_bcg=true ;;
+    --with-balanceo) balanceo=true ;;
+    --with-all) grafana=true; ryu_bcg=true; balanceo=true ;;
+    -h|--help) usage; exit 0 ;;
+    *)
+      printf 'Opción desconocida: %s\n' "$option" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
 cd "$(dirname "$0")"
 
 echo "Executing prepare-k8slab"
@@ -30,3 +62,19 @@ bash ../p4/compilar-p4.sh
 
 echo "Deploying VNFs on sites"
 bash ../tf/desplegar-knfs.sh
+
+deploy_optional() {
+  local name=$1 script=$2 status
+  printf 'Activando %s\n' "$name"
+  if bash "$script"; then
+    return 0
+  else
+    status=$?
+  fi
+  printf 'Falló %s (código %s). Revisa la salida de %s.\n' "$name" "$status" "$script" >&2
+  return "$status"
+}
+
+if "$grafana"; then deploy_optional Grafana ../grafana/deploy-grafana; fi
+if "$ryu_bcg"; then deploy_optional 'Ryu en los BCG' ../vnx/deploy-ryu-bcg; fi
+if "$balanceo"; then deploy_optional 'Balanceo P4' ../p4/deploy-balanceo; fi

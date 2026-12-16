@@ -2,6 +2,8 @@
 # Quita el control de Ryu de los bridges de bcg1 y bcg2 (vuelven a ser bridges
 # normales) y elimina los pods Ryu de la central.
 
+set -e
+
 cd "$(dirname "$0")"
 
 # Primero los bcg, para que no se queden sin controlador en modo secure
