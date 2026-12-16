@@ -1,0 +1,14 @@
+#!/bin/bash
+# Quita el balanceo de carga P4 y deja las wan como tras bin/deploy-all:
+# vuelve a cargar el programa control_wan con controlador_wan.py.
+# Al cambiar de programa P4 el tráfico se corta un instante.
+
+set -e
+
+cd "$(dirname "$0")"
+
+for N in 1 2; do
+  NODEPORT=$(kubectl -n rdsv get svc "vnf-wan-site${N}-service" \
+    -o jsonpath='{.spec.ports[?(@.name=="p4runtime")].nodePort}')
+  sudo python controlador_wan.py "$N" "$NODEPORT"
+done

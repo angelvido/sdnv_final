@@ -1,0 +1,17 @@
+#!/bin/bash
+# Activa el balanceo de carga P4 (opcional) en las wan de las dos sedes:
+# carga el programa control_wan_balanceo con controlador_balanceo.py.
+# Se lanza a mano después de bin/deploy-all. Al cambiar de programa P4
+# el tráfico se corta un instante.
+
+set -e
+
+cd "$(dirname "$0")"
+
+p4c --target bmv2 --arch v1model --p4runtime-files control_wan_balanceo_p4rt.txt control_wan_balanceo.p4
+
+for N in 1 2; do
+  NODEPORT=$(kubectl -n rdsv get svc "vnf-wan-site${N}-service" \
+    -o jsonpath='{.spec.ports[?(@.name=="p4runtime")].nodePort}')
+  sudo python controlador_balanceo.py "$N" "$NODEPORT"
+done

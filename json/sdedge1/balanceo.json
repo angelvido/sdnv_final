@@ -1,0 +1,22 @@
+[
+  {
+    "priority": 44000,
+    "match": {
+      "in_port": 1,
+      "ipv4_dst": "10.20.2.0/24",
+      "eth_type": 2048,
+      "ecmp_select": 1
+    },
+    "actions": [{"type": "OUTPUT", "port": 2}]
+  },
+  {
+    "priority": 44000,
+    "match": {
+      "in_port": 1,
+      "ipv4_dst": "10.20.2.0/24",
+      "eth_type": 2048,
+      "ecmp_select": 2
+    },
+    "actions": [{"type": "OUTPUT", "port": 3}]
+  }
+]
