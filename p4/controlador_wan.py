@@ -47,23 +47,24 @@ def create_rule(json_dic):
 
     rule = {
 
-            "priority": json_dic["priority"],
-            "match": {
+        "priority": json_dic["priority"],
+        "match": {
 
-                "in_port": str(json_dic["match"].get("in_port")),
-                "dl_dst": json_dic["match"].get("dl_dst", "0&&&0"),
-                "ipv4_dst": json_dic["match"].get("ipv4_dst", "0.0.0.0/0"),
-                "eth_type": str(json_dic["match"].get("eth_type", "0&&&0"))
+            "in_port": str(json_dic["match"].get("in_port")),
+            "dl_dst": json_dic["match"].get("dl_dst", "0&&&0"),
+            "ipv4_dst": json_dic["match"].get("ipv4_dst", "0.0.0.0/0"),
+            "eth_type": str(json_dic["match"].get("eth_type", "0&&&0")),
+            "ecmp_select": str(json_dic["match"].get("ecmp_select", "0&&&0"))
 
-            },
-            "action": {
+        },
+        "action": {
 
-                "type": "flood" if json_dic["actions"][0]["port"] == "FLOOD" else "output",
-                "port": None if json_dic["actions"][0]["port"] == "FLOOD" else str(json_dic["actions"][0]["port"])
-
-            }
+            "type": "flood" if json_dic["actions"][0]["port"] == "FLOOD" else "output",
+            "port": None if json_dic["actions"][0]["port"] == "FLOOD" else str(json_dic["actions"][0]["port"])
 
         }
+
+    }
 
     return rule
 
