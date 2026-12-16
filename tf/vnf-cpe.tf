@@ -102,6 +102,10 @@ resource "kubernetes_pod_v1" "vnf_cpe" {
           ovs-vsctl add-port brwan cpewan
           ifconfig cpewan up
 
+          # Sin checksum offload hacia BMv2 (la imagen no trae ethtool)
+          apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ethtool || true
+          ethtool -K cpewan tx off || true
+
           # VXLAN entre sites (sr1 ↔ sr2)
           ip link add sr1sr2 type vxlan id 12 remote ${each.value.remotesite} dstport 8742 dev net${each.value.netnum}
           ovs-vsctl add-port brwan sr1sr2

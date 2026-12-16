@@ -61,7 +61,8 @@ SPAIN
        ifconfig eth1 mtu 1400
        sed -i -e '/iface eth1 inet static/a \   mtu 1400' /etc/network/interfaces
 
-       ethtool -K eth1 tx off
+       # Ya no hace falta: el checksum offload se quita en axswan (vnf-access)
+       # ethtool -K eth1 tx off
     </exec>
     <route type="ipv4" gw="10.20.1.1">default</route>
   </vm>   
@@ -75,8 +76,9 @@ SPAIN
        # Change interfaces MTU
        ifconfig eth1 mtu 1400
        sed -i -e '/iface eth1 inet static/a \   mtu 1400' /etc/network/interfaces
-    
-       ethtool -K eth1 tx off
+
+       # Ya no hace falta: el checksum offload se quita en axswan (vnf-access)
+       # ethtool -K eth1 tx off
     </exec>
     <route type="ipv4" gw="10.20.1.1">default</route>
   </vm>   
@@ -90,8 +92,9 @@ SPAIN
        # Change interfaces MTU
        ifconfig eth1 mtu 1400
        sed -i -e '/iface eth1 inet static/a \   mtu 1400' /etc/network/interfaces
-    
-       ethtool -K eth1 tx off
+
+       # Ya no hace falta: el checksum offload se quita en axswan (vnf-access)
+       # ethtool -K eth1 tx off
     </exec>
     <route type="ipv4" gw="10.20.2.1">default</route>
   </vm>   
@@ -105,8 +108,9 @@ SPAIN
        # Change interfaces MTU
        ifconfig eth1 mtu 1400
        sed -i -e '/iface eth1 inet static/a \   mtu 1400' /etc/network/interfaces
-    
-       ethtool -K eth1 tx off
+
+       # Ya no hace falta: el checksum offload se quita en axswan (vnf-access)
+       # ethtool -K eth1 tx off
     </exec>
     <route type="ipv4" gw="10.20.2.1">default</route>
   </vm>   

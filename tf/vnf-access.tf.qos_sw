@@ -103,6 +103,12 @@ resource "kubernetes_pod_v1" "vnf_access" {
     ip link set vxlan1 up
     ip link set axswan up
 
+    # Sin checksum offload hacia BMv2: el kernel termina el checksum TCP/UDP
+    # antes de enviar al pod wan (BMv2, en espacio de usuario, no puede).
+    # La imagen no trae ethtool, se instala aquí.
+    apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ethtool || true
+    ethtool -K axswan tx off || true
+
     ###############################
     ####### OpenFlow y RYU ########
     ###############################
