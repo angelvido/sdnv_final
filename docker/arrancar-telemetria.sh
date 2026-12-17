@@ -25,3 +25,6 @@ chmod -R a+rX "$DESTINO"
 cd "$DESTINO"
 docker compose up -d
 docker compose ps
+
+# Abrir Prometheus en Firefox
+firefox http://localhost:9090 > /dev/null 2>&1 &

@@ -23,3 +23,7 @@ docker compose up -d
 docker compose ps
 
 echo "Grafana: http://localhost:3000"
+
+# Abrir Grafana en Firefox cuando haya arrancado
+sleep 5
+firefox http://localhost:3000 > /dev/null 2>&1 &
